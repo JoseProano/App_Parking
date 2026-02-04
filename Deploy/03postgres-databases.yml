@@ -1,0 +1,336 @@
+---
+# PostgreSQL Zones Database
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-zones-pvc
+  namespace: parking-system-ns
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-zones
+  namespace: parking-system-ns
+spec:
+  selector:
+    matchLabels:
+      app: postgres-zones
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: postgres-zones
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17.2-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: db_parking_zones
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+          volumeMounts:
+            - name: storage
+              mountPath: /var/lib/postgresql/data
+          livenessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - postgres
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - postgres
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: postgres-zones-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-zones
+  namespace: parking-system-ns
+spec:
+  selector:
+    app: postgres-zones
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432
+  type: ClusterIP
+---
+# PostgreSQL Clientes Database
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-clientes-pvc
+  namespace: parking-system-ns
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-clientes
+  namespace: parking-system-ns
+spec:
+  selector:
+    matchLabels:
+      app: postgres-clientes
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: postgres-clientes
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17.2-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: db_clientes
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+          volumeMounts:
+            - name: storage
+              mountPath: /var/lib/postgresql/data
+          livenessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - postgres
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - postgres
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: postgres-clientes-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-clientes
+  namespace: parking-system-ns
+spec:
+  selector:
+    app: postgres-clientes
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432
+  type: ClusterIP
+---
+# PostgreSQL Tickets Database
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-tickets-pvc
+  namespace: parking-system-ns
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-tickets
+  namespace: parking-system-ns
+spec:
+  selector:
+    matchLabels:
+      app: postgres-tickets
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: postgres-tickets
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17.2-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: db_parkin_tickets
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+          volumeMounts:
+            - name: storage
+              mountPath: /var/lib/postgresql/data
+          livenessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - postgres
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - postgres
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: postgres-tickets-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-tickets
+  namespace: parking-system-ns
+spec:
+  selector:
+    app: postgres-tickets
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432
+  type: ClusterIP
+---
+# PostgreSQL Notifications Database
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-notifications-pvc
+  namespace: parking-system-ns
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-notifications
+  namespace: parking-system-ns
+spec:
+  selector:
+    matchLabels:
+      app: postgres-notifications
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: postgres-notifications
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:17.2-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: notification_service_db
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+          volumeMounts:
+            - name: storage
+              mountPath: /var/lib/postgresql/data
+          livenessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - postgres
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - postgres
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: postgres-notifications-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-notifications
+  namespace: parking-system-ns
+spec:
+  selector:
+    app: postgres-notifications
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432
+  type: ClusterIP

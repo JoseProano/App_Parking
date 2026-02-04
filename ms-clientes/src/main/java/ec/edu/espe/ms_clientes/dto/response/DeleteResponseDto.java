@@ -1,0 +1,15 @@
+package ec.edu.espe.ms_clientes.dto.response;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
+public class DeleteResponseDto {
+    private String message;
+    private boolean success;
+}

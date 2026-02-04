@@ -1,0 +1,221 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database for Zone Core
+  postgres-zones:
+    image: postgres:17.2-alpine
+    container_name: postgres-zones
+    environment:
+      POSTGRES_DB: db_parking_zones
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-zones-data:/var/lib/postgresql/data
+    networks:
+      - parking-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PostgreSQL Database for MS-Clientes
+  postgres-clientes:
+    image: postgres:17.2-alpine
+    container_name: postgres-clientes
+    environment:
+      POSTGRES_DB: db_clientes
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-clientes-data:/var/lib/postgresql/data
+    networks:
+      - parking-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PostgreSQL Database for Tickets (GraphQL)
+  postgres-tickets:
+    image: postgres:17.2-alpine
+    container_name: postgres-tickets
+    environment:
+      POSTGRES_DB: db_parkin_tickets
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres-tickets-data:/var/lib/postgresql/data
+    networks:
+      - parking-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PostgreSQL Database for Notifications
+  postgres-notifications:
+    image: postgres:17.2-alpine
+    container_name: postgres-notifications
+    environment:
+      POSTGRES_DB: notification_service_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres-notifications-data:/var/lib/postgresql/data
+    networks:
+      - parking-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # RabbitMQ Message Broker
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin
+    ports:
+      - "5672:5672"   # AMQP port
+      - "15672:15672" # Management UI
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - parking-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Zone Core Microservice
+  zone-core:
+    build:
+      context: ./zone_core
+      dockerfile: Dockerfile
+    container_name: zone-core
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-zones:5432/db_parking_zones
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: root
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: admin
+      RABBITMQ_PASSWORD: admin
+      SERVER_PORT: 8080
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres-zones:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - parking-network
+    restart: unless-stopped
+
+  # MS-Clientes Microservice
+  ms-clientes:
+    build:
+      context: ./ms-clientes
+      dockerfile: Dockerfile
+    container_name: ms-clientes
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-clientes:5432/db_clientes
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: root
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: admin
+      RABBITMQ_PASSWORD: admin
+      SERVER_PORT: 8081
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres-clientes:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - parking-network
+    restart: unless-stopped
+
+  # Notification Service
+  notification-service:
+    build:
+      context: ./notification-service
+      dockerfile: Dockerfile
+    container_name: notification-service
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: admin
+      RABBITMQ_PASSWORD: admin
+      DB_HOST: postgres-notifications
+      DB_PORT: 5432
+      DB_USERNAME: postgres
+      DB_PASSWORD: root
+      DB_NAME: notification_service_db
+      SERVER_PORT: 3001
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres-notifications:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - parking-network
+    restart: unless-stopped
+
+  # GraphQL Tickets Service
+  tickets-graphql:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tickets-graphql
+    environment:
+      DB_HOST: postgres-tickets
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: root
+      DB_NAME: db_parkin_tickets
+      ZONE_SERVICE_URL: http://zone-core:8080/api
+      PERSONA_SERVICE_URL: http://ms-clientes:8081/api
+      PORT: 4000
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres-tickets:
+        condition: service_healthy
+      zone-core:
+        condition: service_started
+      ms-clientes:
+        condition: service_started
+    networks:
+      - parking-network
+    restart: unless-stopped
+
+networks:
+  parking-network:
+    driver: bridge
+
+volumes:
+  postgres-zones-data:
+  postgres-clientes-data:
+  postgres-tickets-data:
+  postgres-notifications-data:
+  rabbitmq-data:
